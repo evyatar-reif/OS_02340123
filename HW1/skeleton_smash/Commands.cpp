@@ -324,8 +324,6 @@ Command *SmallShell::CreateCommand(const char *cmd_line)
     }
     else if (firstWord.compare("fg") == 0)
     {
-        // asked in piazza - what happens if a SIGSTOP is sent to a background command,
-        // then it's brought to the foreground by fg? MUST CHECK BEFORE SUBMISSION
         return new ForegroundCommand(cmd_s.c_str(), &m_jobsList);
     }
     else if (firstWord.compare("quit") == 0)
@@ -750,7 +748,6 @@ JobsList::JobEntry *JobsList::getMaxJob()
 ForegroundCommand::ForegroundCommand(const char *cmd_line, JobsList *jobs)
     : BuiltInCommand(cmd_line), m_jid(-1), m_foundJob(nullptr), m_jobs(jobs)
 {
-    // ASKED A QUESTION IN THE PIAZZA ABOUT THE ERROR MESSAGES - DO NOT SUBMIT WITHOUT MAKING SURE IT FITS THE GIVEN ANSWER
     std::istringstream input(cmd_line);
     std::string commandName, jobArgument, extraArgument;
     input >> commandName;
@@ -1285,8 +1282,6 @@ void DiskUsageCommand::execute()
     {
         return;
     }
-
-    // ASKED IN PIAZZA ABOUT HANDLING HARDLINKS - DO NOT SUBMIT WITHOUT REVIEWING
 
     off_t totalSizeInKB = (totalSizeInBytes + 1023) / 1024;
     const std::string message = "Total disk usage: " + std::to_string(totalSizeInKB) + " KB";

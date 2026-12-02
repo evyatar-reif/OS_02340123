@@ -1,5 +1,5 @@
 # TODO: replace ID with your own IDs, for example: 123456789_123456789
-SUBMITTERS := <324075373>_<213906357>
+SUBMITTERS := 324075373_213906357
 COMPILER := g++
 COMPILER_FLAGS := --std=c++11 -Wall
 SRCS := Commands.cpp signals.cpp smash.cpp
