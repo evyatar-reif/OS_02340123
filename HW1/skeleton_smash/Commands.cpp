@@ -1379,6 +1379,11 @@ RedirectionCommand::RedirectionCommand(const char *cmd_line) : Command(cmd_line)
     size_t operatorLength = m_isDouble ? 2 : 1;
 
     m_command = _trim(commandLine.substr(0, position));
+    if (!m_command.empty() && m_command.back() == '&')
+    {
+        m_command.pop_back();
+        m_command = _rtrim(m_command);
+    }
     m_outputPath = _trim(commandLine.substr(position + operatorLength));
 }
 
