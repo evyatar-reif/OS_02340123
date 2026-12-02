@@ -64,4 +64,9 @@ void reportCtrlCKillError()
 void alarmHandler(int sig_num)
 {
     // TODO: Add your implementation **BONUS: timeout command**
+    const int savedErrno = errno;
+    const char introMsg[] = "smash: got an alarm\n";
+    (void)write(STDOUT_FILENO, introMsg, sizeof(introMsg) - 1);
+    TimeoutCommand::handleAlarm();
+    errno = savedErrno;
 }

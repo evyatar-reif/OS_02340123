@@ -7,8 +7,12 @@
 #include <iosfwd>
 #include <utility>
 #include <sys/types.h>
+//Bonus additons:
+#include <ctime>
+//Bonus additions end
 #define COMMAND_MAX_LENGTH (200)
 #define COMMAND_MAX_ARGS (20)
+
 
 class MessageReporter
 {
@@ -148,18 +152,43 @@ public:
     void execute() override;
 };
 
+//Bonus additions:
 class TimeoutCommand : public Command
 {
+private:
     // TODO: Add your data members **BONUS: 10 Points**
+    int m_duration;
+    std::string m_innerCommand;
+    bool m_isBackground;
+    bool m_isValid;
+
+    struct TimedEntry
+    {
+        pid_t pid;
+        std::string originalCommandLine;
+        time_t startTime;
+        int duration;
+        bool expiredAlarm;
+    };
+    static std::vector<TimedEntry> alarmsVector;
+    static void goOverAllAlarms();
+
+    
 public:
-    TimeoutCommand(const char *cmd_line);
+    TimeoutCommand(const char *cmd_line, std::string parsedLine, bool isBackground);
 
     virtual ~TimeoutCommand()
     {
     }
 
     void execute() override;
+    static void addTimedCommand(const pid_t pid, const std::string &commandLine, const int duration);
+    static void removeTimedCommand(const pid_t pid);
+    static void handleAlarm();
 };
+
+
+//end bonus additions
 
 class ChangeDirCommand : public BuiltInCommand
 {
@@ -402,7 +431,8 @@ private:
     JobsList m_jobsList;
     std::vector<std::pair<std::string, std::string>> m_aliases;
     pid_t m_fgPid;
-    SmallShell();
+    SmallShell();    
+
 
 public:
     Command *CreateCommand(const char *cmd_line);
@@ -437,6 +467,8 @@ public:
     pid_t getFgPid() const;
 
     std::string getCwd() const;
+
+   
 };
 
 #endif // SMASH_COMMAND_H_
