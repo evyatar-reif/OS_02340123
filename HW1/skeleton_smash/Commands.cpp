@@ -20,9 +20,9 @@
 #include <limits.h>
 #include <signal.h>
 #include <ostream>
-//Bonus additons:
+// Bonus additons:
 #include <ctime>
-//Bonus additions end
+// Bonus additions end
 
 using namespace std;
 
@@ -356,12 +356,12 @@ Command *SmallShell::CreateCommand(const char *cmd_line)
     {
         return new WhoAmICommand(cmd_s.c_str());
     }
-    //Bonus additions:
+    // Bonus additions:
     else if (firstWord == "timeout")
     {
         return new TimeoutCommand(cmd_line, cmd_s.c_str(), isBackground);
     }
-    //end of bonus additions
+    // end of bonus additions
 
     return new ExternalCommand(cmd_line, cmd_s.c_str(), isBackground);
 }
@@ -801,9 +801,9 @@ void ForegroundCommand::execute()
     {
         result = waitpid(pid, nullptr, 0);
     } while (result == -1 && errno == EINTR);
-    //Bonus addition:
+    // Bonus addition:
     TimeoutCommand::removeTimedCommand(pid);
-    //end bonus addition
+    // end bonus addition
     SmallShell::getInstance().setFgPid(-1);
 
     if (result == -1)
@@ -1359,7 +1359,7 @@ void WhoAmICommand::execute()
             // Found the relevant user.
             Msg.msg(username.c_str());
             Msg.msg(uid.c_str());
-            Msg.msg(gid.c_str());
+            Msg.msg(std::to_string(getgid()).c_str()); // get actual gid and not configured
             Msg.msg(home.c_str());
             break;
         }
@@ -1624,30 +1624,34 @@ void PipeCommand::execute()
     }
 }
 
-//Bonus additions:
+// Bonus additions:
 
 // --------- timeout Command ---------
 std::vector<TimeoutCommand::TimedEntry> TimeoutCommand::alarmsVector;
 
-TimeoutCommand::TimeoutCommand(const char *cmd_line, std::string parsedLine, bool isBackground): Command(cmd_line)
+TimeoutCommand::TimeoutCommand(const char *cmd_line, std::string parsedLine, bool isBackground) : Command(cmd_line)
 {
-    m_isBackground = isBackground;  
-    m_isValid = false; 
+    m_isBackground = isBackground;
+    m_isValid = false;
     m_duration = 0;
 
     char *args[COMMAND_MAX_ARGS + 2] = {nullptr};
     int argc = _parseCommandLine(parsedLine.c_str(), args);
 
-    if (argc < 3) {
-        for (int i = 0; i < argc; ++i) {
+    if (argc < 3)
+    {
+        for (int i = 0; i < argc; ++i)
+        {
             std::free(args[i]);
         }
         Msg.rerr("timeout: invalid arguments");
         return;
     }
 
-    if (!isOnlyDigits(args[1])) {
-        for (int i = 0; i < argc; ++i) {
+    if (!isOnlyDigits(args[1]))
+    {
+        for (int i = 0; i < argc; ++i)
+        {
             std::free(args[i]);
         }
         Msg.rerr("timeout: invalid arguments");
@@ -1655,8 +1659,10 @@ TimeoutCommand::TimeoutCommand(const char *cmd_line, std::string parsedLine, boo
     }
 
     int dur = std::atoi(args[1]);
-    if (dur <= 0) {
-        for (int i = 0; i < argc; ++i) {
+    if (dur <= 0)
+    {
+        for (int i = 0; i < argc; ++i)
+        {
             std::free(args[i]);
         }
         Msg.rerr("timeout: invalid arguments");
@@ -1664,54 +1670,67 @@ TimeoutCommand::TimeoutCommand(const char *cmd_line, std::string parsedLine, boo
     }
 
     std::string inner;
-    for (int i = 2; i < argc; ++i) {
-        if (i > 2) {
+    for (int i = 2; i < argc; ++i)
+    {
+        if (i > 2)
+        {
             inner += " ";
         }
         inner += args[i];
     }
 
-    for (int i = 0; i < argc; ++i) {
+    for (int i = 0; i < argc; ++i)
+    {
         std::free(args[i]);
     }
 
     m_duration = dur;
-    m_isValid = true; 
-    m_innerCommand = inner; 
+    m_isValid = true;
+    m_innerCommand = inner;
 }
 
-void TimeoutCommand::addTimedCommand(const pid_t pid, const std::string &commandLine, const int duration){
+void TimeoutCommand::addTimedCommand(const pid_t pid, const std::string &commandLine, const int duration)
+{
     sigset_t alarmSet, oldSet;
-    sigemptyset(&alarmSet);                      
-    sigaddset(&alarmSet, SIGALRM); 
+    sigemptyset(&alarmSet);
+    sigaddset(&alarmSet, SIGALRM);
     sigprocmask(SIG_BLOCK, &alarmSet, &oldSet);
     alarmsVector.push_back({pid, commandLine, time(nullptr), duration, false});
     goOverAllAlarms();
     sigprocmask(SIG_SETMASK, &oldSet, nullptr);
 }
 
-void TimeoutCommand::removeTimedCommand(const pid_t pid){
+void TimeoutCommand::removeTimedCommand(const pid_t pid)
+{
     sigset_t alarmSet, oldSet;
-    sigemptyset(&alarmSet);                      
-    sigaddset(&alarmSet, SIGALRM); 
+    sigemptyset(&alarmSet);
+    sigaddset(&alarmSet, SIGALRM);
     sigprocmask(SIG_BLOCK, &alarmSet, &oldSet);
-    
-    for (auto entry = alarmsVector.begin(); entry != alarmsVector.end(); ) {
-        if (entry->pid == pid) {
+
+    for (auto entry = alarmsVector.begin(); entry != alarmsVector.end();)
+    {
+        if (entry->pid == pid)
+        {
             entry = alarmsVector.erase(entry);
-        } else {
+        }
+        else
+        {
             ++entry;
         }
-    }    
+    }
     goOverAllAlarms();
     sigprocmask(SIG_SETMASK, &oldSet, nullptr);
 }
 
-void TimeoutCommand::handleAlarm() {
+void TimeoutCommand::handleAlarm()
+{
     time_t now = time(nullptr);
-    for (TimedEntry &entry : alarmsVector) {
-        if (!entry.expiredAlarm) {
-            if (entry.startTime + entry.duration <= now) {
+    for (TimedEntry &entry : alarmsVector)
+    {
+        if (!entry.expiredAlarm)
+        {
+            if (entry.startTime + entry.duration <= now)
+            {
                 kill(entry.pid, SIGKILL);
                 write(STDOUT_FILENO, "smash: ", sizeof("smash: ") - 1);
                 write(STDOUT_FILENO, entry.originalCommandLine.c_str(), entry.originalCommandLine.size());
@@ -1723,22 +1742,31 @@ void TimeoutCommand::handleAlarm() {
     TimeoutCommand::goOverAllAlarms();
 }
 
-void TimeoutCommand::goOverAllAlarms(){
+void TimeoutCommand::goOverAllAlarms()
+{
     time_t now = time(nullptr);
     time_t soonest = -1;
-    for (TimedEntry &entry : alarmsVector) {
-        if (!entry.expiredAlarm){
+    for (TimedEntry &entry : alarmsVector)
+    {
+        if (!entry.expiredAlarm)
+        {
             time_t remaining = entry.startTime + entry.duration - now;
-            if(remaining < 1) {remaining = 1;}
-            if(soonest == -1 || remaining < soonest){
+            if (remaining < 1)
+            {
+                remaining = 1;
+            }
+            if (soonest == -1 || remaining < soonest)
+            {
                 soonest = remaining;
             }
         }
     }
-    if (soonest == -1){
+    if (soonest == -1)
+    {
         alarm(0);
     }
-    else {
+    else
+    {
         alarm(soonest);
     }
 }
@@ -1750,12 +1778,13 @@ void TimeoutCommand::execute()
     }
 
     std::string firstWord = m_innerCommand.substr(0, m_innerCommand.find_first_of(WHITESPACE));
-    if(RESERVED_KEYWORDS.count(firstWord) != 0){
+    if (RESERVED_KEYWORDS.count(firstWord) != 0)
+    {
         SmallShell::getInstance().executeCommand(m_innerCommand.c_str());
         return;
     }
 
-    std::cout.flush(); 
+    std::cout.flush();
     std::cerr.flush();
 
     pid_t pid = fork();
@@ -1768,7 +1797,7 @@ void TimeoutCommand::execute()
         }
 
         SmallShell::getInstance().executeCommand(m_innerCommand.c_str(), true);
-        std::cout.flush(); 
+        std::cout.flush();
         std::cerr.flush();
         exit(0);
     }
@@ -1802,4 +1831,3 @@ void TimeoutCommand::execute()
         removeTimedCommand(pid);
     }
 }
-
